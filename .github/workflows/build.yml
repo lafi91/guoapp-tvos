@@ -8,6 +8,15 @@ name: Build tvOS packages
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner image for tvOS build
+        type: choice
+        default: macos-15-intel
+        options:
+          - macos-15-intel
+          - macos-15
+          - macos-latest
 
 permissions:
   # 顶层必须给 write：只在 release job 单独声明 write 时，本仓签发的令牌仍是只读，
@@ -77,7 +86,7 @@ jobs:
 
   tvos:
     needs: prepare
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
