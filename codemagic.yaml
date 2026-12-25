@@ -1,0 +1,43 @@
+workflows:
+  tvos-unsigned:
+    name: Build tvOS IPA (3 Sources)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        GOPROXY: https://proxy.golang.org,direct
+        GOSUMDB: sum.golang.org
+        GOTOOLCHAIN: auto
+    scripts:
+      - name: Initialize git submodules
+        script: |
+          set -euo pipefail
+          git submodule update --init --recursive
+      - name: Install Go and verify tvOS SDK
+        script: |
+          set -euo pipefail
+          ARCH="$(uname -m)"
+          if [ "$ARCH" = "arm64" ]; then
+            GO_ARCH="arm64"
+          else
+            GO_ARCH="amd64"
+          fi
+          rm -rf /tmp/go /tmp/go.tar.gz
+          curl -fsSL "https://go.dev/dl/go1.24.1.darwin-${GO_ARCH}.tar.gz" -o /tmp/go.tar.gz
+          tar -C /tmp -xzf /tmp/go.tar.gz
+          rm -f /tmp/go.tar.gz
+          /tmp/go/bin/go version
+          xcodebuild -version
+          if ! xcrun --sdk appletvos --show-sdk-path >/dev/null 2>&1; then
+            xcodebuild -downloadPlatform tvOS
+          fi
+          xcrun --sdk appletvos --show-sdk-path
+      - name: Build unsigned tvOS IPA
+        script: |
+          set -euo pipefail
+          export PATH="/tmp/go/bin:$PATH"
+          python3 scripts/build_tvos.py --all-sources
+          ls -lh dist/tvos/
+    artifacts:
+      - dist/tvos/*.ipa
