@@ -18,7 +18,7 @@ struct ProducerView: View {
             .padding(.horizontal, TVTheme.pageInset)
             .padding(.vertical, 40)
         }
-        .background(Color.black.ignoresSafeArea())
+        .background(TVTheme.background.ignoresSafeArea())
         .task { await load() }
     }
 
@@ -50,14 +50,14 @@ struct ProducerView: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 22, weight: selected ? .bold : .regular))
-                .foregroundColor(selected ? .white : TVTheme.textPrimary)
+                .foregroundColor(selected ? TVTheme.onAccent : TVTheme.textPrimary)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 10)
                 .background(Capsule().fill(selected ? TVTheme.accent : TVTheme.surface))
                 .overlay(
                     Capsule().strokeBorder(
-                        Color.white.opacity(selected ? 0.95 : 0),
-                        lineWidth: 3
+                        TVTheme.accent.opacity(selected ? 0.9 : 0),
+                        lineWidth: 2
                     )
                 )
         }

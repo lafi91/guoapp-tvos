@@ -152,6 +152,7 @@ struct DetailView: View {
 
     private var metaParts: [String] {
         var parts: [String] = []
+        if !displayDrama.source.isEmpty { parts.append(SourceSite.displayName(for: displayDrama.source)) }
         if !displayDrama.category.isEmpty { parts.append(displayDrama.category) }
         if !displayDrama.releaseLabel.isEmpty { parts.append(displayDrama.releaseLabel) }
         if displayDrama.episodes > 0 { parts.append("共 \(displayDrama.episodes) 集") }

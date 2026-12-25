@@ -12,6 +12,7 @@ struct NativeSearchContainer<Results: View>: UIViewControllerRepresentable {
     let suggestions: [String]
     let prompt: String
     @ViewBuilder let results: () -> Results
+    @Environment(\.colorScheme) private var colorScheme
 
     func makeCoordinator() -> Coordinator {
         Coordinator(model: model)
@@ -32,11 +33,14 @@ struct NativeSearchContainer<Results: View>: UIViewControllerRepresentable {
         context.coordinator.searchController = searchController
         context.coordinator.resultsController = resultsController
         let container = UISearchContainerViewController(searchController: searchController)
+        container.overrideUserInterfaceStyle = colorScheme == .dark ? .dark : .light
         container.view.backgroundColor = UIColor(TVTheme.background)
         return container
     }
 
     func updateUIViewController(_ container: UISearchContainerViewController, context: Context) {
+        container.overrideUserInterfaceStyle = colorScheme == .dark ? .dark : .light
+        container.view.backgroundColor = UIColor(TVTheme.background)
         context.coordinator.resultsController?.rootView = results()
         context.coordinator.apply(suggestions: suggestions)
     }

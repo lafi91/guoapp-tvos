@@ -127,6 +127,9 @@ private struct EpisodeCellBody: View {
     let progress: Double?
 
     @Environment(\.isFocused) private var isFocused
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         configuration.label
@@ -134,16 +137,24 @@ private struct EpisodeCellBody: View {
             .foregroundColor(foreground)
             .frame(maxWidth: .infinity)
             .frame(height: 80)
-            .background(background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(background)
+                    .tvNeumorphicShadow(isLight: isLight && state != .watched, radius: isFocused ? 12 : 7, offset: isFocused ? 5 : 3)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(borderColor, lineWidth: borderWidth)
+            )
             .overlay(alignment: .bottom) {
                 if let progress, progress > 0.005 {
                     GeometryReader { geometry in
                         Capsule()
-                            .fill(isFocused ? TVTheme.ink.opacity(0.5) : (state == .current ? TVTheme.textPrimary : TVTheme.accent))
+                            .fill(isFocused ? TVTheme.accent.opacity(0.85) : (state == .current ? (isLight ? TVTheme.accent : TVTheme.onAccent) : TVTheme.accent))
                             .frame(width: geometry.size.width * min(progress, 1), height: 4)
                     }
                     .frame(height: 4)
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 12)
                     .padding(.bottom, 8)
                 }
             }
@@ -151,29 +162,49 @@ private struct EpisodeCellBody: View {
                 if vip {
                     Text("VIP")
                         .font(.system(size: TVTheme.TextSize.caption2, weight: .bold))
-                        .foregroundColor(isFocused ? TVTheme.ink.opacity(0.7) : TVTheme.accent)
+                        .foregroundColor(isFocused ? TVTheme.accent : TVTheme.accent)
                         .padding(.top, 4)
                         .padding(.trailing, 8)
                 }
             }
             .scaleEffect(isFocused ? (configuration.isPressed ? TVTheme.focusScale - 0.04 : TVTheme.focusScale) : 1)
-            .shadow(color: .black.opacity(isFocused ? 0.6 : 0), radius: 15, y: 12)
+            .shadow(
+                color: isFocused ? (isLight ? TVTheme.accent.opacity(0.24) : .black.opacity(0.6)) : .clear,
+                radius: isLight ? 14 : 15,
+                y: isLight ? 6 : 12
+            )
             .zIndex(isFocused ? 1 : 0)
             .animation(TVTheme.focusAnimation, value: isFocused)
             .animation(TVTheme.focusAnimation, value: configuration.isPressed)
     }
 
     private var foreground: Color {
-        if isFocused { return TVTheme.ink }
-        return state == .watched ? TVTheme.textPrimary.opacity(0.45) : TVTheme.textPrimary
+        if isFocused { return isLight ? (state == .current ? TVTheme.accent : TVTheme.ink) : TVTheme.ink }
+        switch state {
+        case .watched: return TVTheme.textPrimary.opacity(0.42)
+        case .current: return isLight ? TVTheme.accent : TVTheme.onAccent
+        case .unwatched: return TVTheme.textPrimary
+        }
     }
 
     private var background: Color {
-        if isFocused { return TVTheme.textPrimary }
+        if isFocused { return isLight ? .white : TVTheme.textPrimary }
         switch state {
-        case .watched: return TVTheme.textPrimary.opacity(0.06)
-        case .current: return TVTheme.accent
+        case .watched: return isLight ? TVTheme.surfaceDim : TVTheme.textPrimary.opacity(0.06)
+        case .current: return isLight ? TVTheme.surfaceCard : TVTheme.accent
         case .unwatched: return TVTheme.surface
         }
+    }
+
+    private var borderColor: Color {
+        if isFocused && isLight { return TVTheme.accent }
+        if state == .current && isLight { return TVTheme.accent.opacity(0.85) }
+        return isLight ? TVTheme.borderLight : .clear
+    }
+
+    private var borderWidth: CGFloat {
+        if isFocused && isLight { return 3.5 }
+        if state == .current && isLight { return 3 }
+        return 1
     }
 }

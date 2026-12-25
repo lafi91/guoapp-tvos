@@ -201,6 +201,8 @@ struct PlayerView: View {
 
     var body: some View {
         PlayerScreen(session: session, controller: session.controller)
+            .environment(\.colorScheme, .dark)
+            .preferredColorScheme(.dark)
     }
 }
 

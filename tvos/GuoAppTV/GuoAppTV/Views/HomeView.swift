@@ -27,17 +27,42 @@ struct HomeView: View {
     @State private var selectedBoard = ""
     @State private var rankingBoardsSource = ""
     @State private var didApplyDefaultRanking = false
+    @State private var path: [Drama] = []
+    /// 一站式聚合首页（`selectedSource == "all"`）的各个横向货架状态。
+    @State private var hubShelves: [HubShelf] = Self.defaultHubShelves
+    @State private var hubLoads = LoadGeneration()
+    @State private var hubLoadedOnce = false
     /// 是否已应用过「红果默认展开榜单」：只应用一次，避免覆盖用户之后
     /// 手动点的分类或「全部」；视图存活期间选择一直保留。
 
     /// 榜单模式的哨兵分类 id：与核心分类 id 不冲突。
     private static let rankingCategoryId = "__ranking__"
     private var isRankingMode: Bool { selectedCategory == Self.rankingCategoryId }
+    private var isUnifiedMode: Bool { appState.selectedSource == SourceSite.unifiedID }
 
     private var loadKey: String { appState.selectedSource + "|" + selectedCategory + "|" + selectedBoard }
 
+    private struct HubShelf: Identifiable {
+        let id: String
+        let title: String
+        let source: String
+        let category: String
+        let board: String?
+        let showRank: Bool
+        var items: [Drama] = []
+        var loading = false
+        var error: String? = nil
+    }
+
+    private static let defaultHubShelves: [HubShelf] = [
+        HubShelf(id: "hongguo-hot", title: "红果 · 热播榜", source: "hongguo", category: "", board: "hongguo-hot", showRank: true),
+        HubShelf(id: "ikanbot-movie", title: "爱看机器人 · 热门电影", source: "ikanbot", category: "movie-热门", board: nil, showRank: false),
+        HubShelf(id: "ikanbot-tv", title: "爱看机器人 · 热门剧集", source: "ikanbot", category: "tv-热门", board: nil, showRank: false),
+        HubShelf(id: "hanxiaoquan-latest", title: "韩小圈 · 最新韩剧", source: "hanxiaoquan", category: "1", board: nil, showRank: false),
+    ]
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: TVTheme.sectionSpacing) {
@@ -69,7 +94,11 @@ struct HomeView: View {
                 }
             }
             .task(id: loadKey) {
-                await reload(firstPage: true)
+                if isUnifiedMode {
+                    await loadUnifiedHub(force: !hubLoadedOnce)
+                } else {
+                    await reload(firstPage: true)
+                }
             }
         }
     }
@@ -81,24 +110,260 @@ struct HomeView: View {
             if appState.allSources {
                 sourceRow
             }
-            categoryRow
-                .overlay(alignment: .bottomLeading) {
-                    if isSwitching {
-                        ProgressView()
-                            .padding(.leading, 12)
-                            .offset(y: 56)
+            if isUnifiedMode {
+                unifiedHubContent
+                    .padding(.top, 12)
+            } else {
+                categoryRow
+                    .overlay(alignment: .bottomLeading) {
+                        if isSwitching {
+                            ProgressView()
+                                .padding(.leading, 12)
+                                .offset(y: 56)
+                        }
                     }
+                if !warning.isEmpty {
+                    Text(warning)
+                        .font(.system(size: TVTheme.TextSize.caption2))
+                        .foregroundColor(TVTheme.textTertiary)
                 }
-            if !warning.isEmpty {
-                Text(warning)
-                    .font(.system(size: TVTheme.TextSize.caption2))
-                    .foregroundColor(TVTheme.textTertiary)
+                // 海报区往下挪：单独给海报加顶部间距，只动海报、不动上面那行。
+                catalogContent
+                    .padding(.top, 12)
             }
-            // 海报区往下挪：单独给海报加顶部间距，只动海报、不动上面那行。
-            catalogContent
-                .padding(.top, 12)
         }
         .id("catalog-top")
+    }
+
+    // MARK: - 一站式聚合首页（Apple TV App 风格横向货架）
+
+    private var unifiedHubContent: some View {
+        VStack(alignment: .leading, spacing: 36) {
+            continueWatchingShelf
+            ForEach(hubShelves) { shelf in
+                hubShelfView(shelf)
+            }
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder
+    private var continueWatchingShelf: some View {
+        let history = SeriesGrouping.newestPartPerSeries(
+            store.recentHistory, title: \.drama.title, source: \.drama.source
+        )
+        if !history.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    Text("继续观看")
+                        .font(.system(size: TVTheme.TextSize.headline, weight: .bold))
+                        .foregroundColor(TVTheme.textPrimary)
+                    Text("跨站源续播 · 按播放键直接继续")
+                        .font(.system(size: TVTheme.TextSize.caption))
+                        .foregroundColor(TVTheme.textTertiary)
+                }
+                .padding(.horizontal, 16)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 32) {
+                        ForEach(history, id: \.item.drama.id) { collapsed in
+                            let entry = collapsed.item
+                            Button {
+                                launcher.play(entry.drama, store: store)
+                            } label: {
+                                ContinueWatchingCard(
+                                    progress: entry,
+                                    isLoading: launcher.loadingDramaID == entry.drama.id,
+                                    seriesTitle: collapsed.seriesTitle,
+                                    partLabel: collapsed.partLabel,
+                                    updateBadge: store.updateBadge(for: entry.drama.id)
+                                )
+                            }
+                            .buttonStyle(ContinueCardButtonStyle())
+                            .onPlayPauseCommand { launcher.play(entry.drama, store: store) }
+                            .contextMenu {
+                                Button {
+                                    path.append(entry.drama)
+                                } label: {
+                                    Label("查看详情", systemImage: "info.circle")
+                                }
+                                Button(role: .destructive) {
+                                    store.deleteHistory(for: entry.drama)
+                                } label: {
+                                    Label("从观看记录中移除", systemImage: "trash")
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 24)
+                }
+            }
+        }
+    }
+
+    private func hubShelfView(_ shelf: HubShelf) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 16) {
+                HStack(spacing: 12) {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(TVTheme.sourceColor(for: shelf.source))
+                        .frame(width: 6, height: 32)
+                    Text(shelf.title)
+                        .font(.system(size: TVTheme.TextSize.headline, weight: .bold))
+                        .foregroundColor(TVTheme.textPrimary)
+                }
+                if shelf.loading && !shelf.items.isEmpty {
+                    ProgressView()
+                }
+                Spacer()
+                TVChip(title: "查看全部 ›", compact: true) {
+                    selectedCategory = shelf.source == "hongguo" ? Self.rankingCategoryId : ""
+                    appState.selectedSource = shelf.source
+                }
+            }
+            .padding(.horizontal, 16)
+
+            if shelf.items.isEmpty && shelf.loading {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 28) {
+                        ForEach(0..<6, id: \.self) { _ in
+                            VStack(alignment: .leading, spacing: 12) {
+                                RoundedRectangle(cornerRadius: TVTheme.posterRadius, style: .continuous)
+                                    .fill(TVTheme.surface)
+                                    .frame(width: 220, height: 330)
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(TVTheme.surface)
+                                    .frame(width: 160, height: 24)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 24)
+                }
+            } else if shelf.items.isEmpty, let error = shelf.error {
+                HStack(spacing: 24) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 28))
+                        .foregroundColor(TVTheme.textSecondary)
+                    Text(error)
+                        .font(.system(size: TVTheme.TextSize.caption))
+                        .foregroundColor(TVTheme.textSecondary)
+                        .lineLimit(2)
+                    Spacer()
+                    TVChip(title: "重试", compact: true) {
+                        Task { await reloadHubShelf(shelf.id) }
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(TVTheme.surfaceDim)
+                )
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            } else if shelf.items.isEmpty {
+                Text("暂无内容")
+                    .font(.system(size: TVTheme.TextSize.caption))
+                    .foregroundColor(TVTheme.textTertiary)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 28)
+            } else {
+                let preview = Array(shelf.items.prefix(16))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 28) {
+                        ForEach(Array(preview.enumerated()), id: \.element.id) { index, drama in
+                            TVPosterCard(
+                                drama: drama,
+                                rank: shelf.showRank ? index + 1 : nil,
+                                sourceTag: SourceSite.shortName(for: drama.source),
+                                sourceTagColor: TVTheme.sourceColor(for: drama.source),
+                                isLoading: launcher.loadingDramaID == drama.id
+                            )
+                            .frame(width: 220)
+                            .onPlayPauseCommand { launcher.play(drama, store: store) }
+                        }
+                    }
+                    .prefetchesOnPosterFocus(preview)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 24)
+                }
+            }
+        }
+    }
+
+    private func loadUnifiedHub(force: Bool) async {
+        if !force, hubLoadedOnce, hubShelves.contains(where: { !$0.items.isEmpty }) {
+            return
+        }
+        let generation = hubLoads.begin()
+        hubLoadedOnce = true
+        for index in hubShelves.indices {
+            hubShelves[index].loading = true
+            hubShelves[index].error = nil
+            if let board = hubShelves[index].board,
+               hubShelves[index].items.isEmpty,
+               let saved = RankingSnapshotStore.shared.snapshot(board: board) {
+                hubShelves[index].items = saved
+            }
+        }
+        let specs = hubShelves
+        await withTaskGroup(of: (String, [Drama]?, String?).self) { group in
+            for spec in specs {
+                group.addTask {
+                    await Self.fetchHubShelf(spec)
+                }
+            }
+            for await (id, fetched, err) in group {
+                guard hubLoads.isCurrent(generation),
+                      let index = hubShelves.firstIndex(where: { $0.id == id })
+                else { continue }
+                hubShelves[index].loading = false
+                if let fetched {
+                    hubShelves[index].items = fetched
+                    hubShelves[index].error = nil
+                    if let board = hubShelves[index].board, !fetched.isEmpty {
+                        RankingSnapshotStore.shared.save(board: board, items: fetched)
+                    }
+                } else {
+                    hubShelves[index].error = err
+                }
+            }
+        }
+    }
+
+    private func reloadHubShelf(_ shelfID: String) async {
+        guard let index = hubShelves.firstIndex(where: { $0.id == shelfID }) else { return }
+        hubShelves[index].loading = true
+        hubShelves[index].error = nil
+        let spec = hubShelves[index]
+        let (_, fetched, err) = await Self.fetchHubShelf(spec)
+        guard let currentIndex = hubShelves.firstIndex(where: { $0.id == shelfID }) else { return }
+        hubShelves[currentIndex].loading = false
+        if let fetched {
+            hubShelves[currentIndex].items = fetched
+            hubShelves[currentIndex].error = nil
+            if let board = spec.board, !fetched.isEmpty {
+                RankingSnapshotStore.shared.save(board: board, items: fetched)
+            }
+        } else {
+            hubShelves[currentIndex].error = err
+        }
+    }
+
+    private static func fetchHubShelf(_ spec: HubShelf) async -> (String, [Drama]?, String?) {
+        do {
+            if let board = spec.board {
+                let page = try await CoreClient.shared.rankings(board: board, page: 1)
+                return (spec.id, page.items, nil)
+            }
+            let page = try await CoreClient.shared.catalog(source: spec.source, page: 1, category: spec.category)
+            return (spec.id, page.items, nil)
+        } catch is CancellationError {
+            return (spec.id, nil, nil)
+        } catch {
+            return (spec.id, nil, UserFacingError.message(for: error))
+        }
     }
 
     @ViewBuilder

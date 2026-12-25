@@ -17,24 +17,91 @@ enum TVTheme {
     static let posterColumnSpacing: CGFloat = 32 // 海报列间距（比 gridSpacing 大，海报之间更疏）
     static let posterRadius: CGFloat = 14     // 海报圆角
 
-    // 色彩：暖近黑背景 #0E0B0C + 暖白文字 #F5F1EE + 单一绯红强调 #E8364A；
-    // 获得焦点的白色底板上用深色字 ink #120A0C。
-    static let background = Color(red: 14 / 255, green: 11 / 255, blue: 12 / 255)
-    static let accent = Color(red: 232 / 255, green: 54 / 255, blue: 74 / 255)
+    // 色彩：自适应「浅色柔光（新拟态暖白）」与「深色影院（暖近黑）」。
+    private static func adaptive(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+
+    static let background = adaptive(
+        light: UIColor(red: 245 / 255, green: 243 / 255, blue: 238 / 255, alpha: 1),
+        dark: UIColor(red: 14 / 255, green: 11 / 255, blue: 12 / 255, alpha: 1)
+    )
+    static let accent = adaptive(
+        light: UIColor(red: 232 / 255, green: 90 / 255, blue: 74 / 255, alpha: 1),
+        dark: UIColor(red: 232 / 255, green: 54 / 255, blue: 74 / 255, alpha: 1)
+    )
     static let accentGradient = LinearGradient(
         colors: [
-            Color(red: 240 / 255, green: 78 / 255, blue: 96 / 255),
-            Color(red: 214 / 255, green: 40 / 255, blue: 60 / 255),
+            adaptive(
+                light: UIColor(red: 242 / 255, green: 112 / 255, blue: 94 / 255, alpha: 1),
+                dark: UIColor(red: 240 / 255, green: 78 / 255, blue: 96 / 255, alpha: 1)
+            ),
+            adaptive(
+                light: UIColor(red: 226 / 255, green: 78 / 255, blue: 62 / 255, alpha: 1),
+                dark: UIColor(red: 214 / 255, green: 40 / 255, blue: 60 / 255, alpha: 1)
+            ),
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
-    static let textPrimary = Color(red: 245 / 255, green: 241 / 255, blue: 238 / 255)
-    static let ink = Color(red: 18 / 255, green: 10 / 255, blue: 12 / 255)
-    static let textSecondary = textPrimary.opacity(0.72)
-    static let textTertiary = textPrimary.opacity(0.55)
-    static let surfaceDim = textPrimary.opacity(0.06)
-    static let surface = textPrimary.opacity(0.10)
-    static let surfaceBright = textPrimary.opacity(0.18)
+    /// 强调色按钮、海报角标、VIP 标签、开关圆点上的纯白文字/图标。
+    static let onAccent = Color.white
+    static let textPrimary = adaptive(
+        light: UIColor(red: 30 / 255, green: 27 / 255, blue: 24 / 255, alpha: 1),
+        dark: UIColor(red: 245 / 255, green: 241 / 255, blue: 238 / 255, alpha: 1)
+    )
+    /// 亮白焦点底板上的深炭色文字。
+    static let ink = Color(red: 28 / 255, green: 24 / 255, blue: 22 / 255)
+    static let textSecondary = adaptive(
+        light: UIColor(red: 107 / 255, green: 101 / 255, blue: 93 / 255, alpha: 1),
+        dark: UIColor(red: 245 / 255, green: 241 / 255, blue: 238 / 255, alpha: 0.72)
+    )
+    static let textTertiary = adaptive(
+        light: UIColor(red: 154 / 255, green: 147 / 255, blue: 138 / 255, alpha: 1),
+        dark: UIColor(red: 245 / 255, green: 241 / 255, blue: 238 / 255, alpha: 0.55)
+    )
+    static let surfaceCard = adaptive(
+        light: UIColor(red: 250 / 255, green: 249 / 255, blue: 245 / 255, alpha: 1),
+        dark: UIColor(red: 245 / 255, green: 241 / 255, blue: 238 / 255, alpha: 0.08)
+    )
+    static let surfaceDim = adaptive(
+        light: UIColor(red: 239 / 255, green: 236 / 255, blue: 229 / 255, alpha: 1),
+        dark: UIColor(red: 245 / 255, green: 241 / 255, blue: 238 / 255, alpha: 0.06)
+    )
+    static let surface = adaptive(
+        light: UIColor(red: 250 / 255, green: 249 / 255, blue: 245 / 255, alpha: 1),
+        dark: UIColor(red: 245 / 255, green: 241 / 255, blue: 238 / 255, alpha: 0.10)
+    )
+    static let surfaceBright = adaptive(
+        light: UIColor(white: 1, alpha: 1),
+        dark: UIColor(red: 245 / 255, green: 241 / 255, blue: 238 / 255, alpha: 0.18)
+    )
+    /// 浅色柔光新拟态高光 / 阴影 / 描边（深色模式下自动收敛）。
+    static let shadowLight = adaptive(
+        light: UIColor(white: 1, alpha: 0.92),
+        dark: UIColor.clear
+    )
+    static let shadowDark = adaptive(
+        light: UIColor(red: 170 / 255, green: 162 / 255, blue: 150 / 255, alpha: 0.32),
+        dark: UIColor(white: 0, alpha: 0.55)
+    )
+    static let borderLight = adaptive(
+        light: UIColor(white: 1, alpha: 0.88),
+        dark: UIColor(white: 1, alpha: 0.08)
+    )
+    static let borderSubtle = adaptive(
+        light: UIColor(red: 212 / 255, green: 205 / 255, blue: 195 / 255, alpha: 0.7),
+        dark: UIColor(white: 1, alpha: 0.08)
+    )
+
+    /// 站源角标配色：聚合视图下快速区分内容来源。
+    static func sourceColor(for source: String) -> Color {
+        switch source {
+        case "hongguo": return accent
+        case "ikanbot": return Color(red: 46 / 255, green: 134 / 255, blue: 222 / 255)
+        case "hanxiaoquan": return Color(red: 155 / 255, green: 89 / 255, blue: 182 / 255)
+        default: return surfaceBright
+        }
+    }
 
     // 字号：tvOS HIG 文字样式（pt），正文不小于 body 29，从沙发上也看得清
     enum TextSize {
@@ -94,29 +161,51 @@ struct TVPressButtonStyle: ButtonStyle {
     }
 }
 
-/// 统一焦点视觉：放大 + 海报外侧白环 + 抬升投影（白环随内容一起放大）。
+/// 统一焦点视觉：浅色模式下为珊瑚红柔光描边 + 暖灰抬升阴影；深色模式下保持白环 + 投影。
 /// 描边可关闭（自带描边逻辑的组件，如选集按钮）。
 private struct TVFocusEffect: ViewModifier {
     var focused: Bool
     var scale: CGFloat
     var cornerRadius: CGFloat
     var stroke: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     func body(content: Content) -> some View {
         content
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius + TVTheme.focusRing, style: .continuous)
-                    .strokeBorder(TVTheme.textPrimary, lineWidth: TVTheme.focusRing)
+                    .strokeBorder(
+                        isLight ? TVTheme.accent.opacity(0.85) : TVTheme.textPrimary,
+                        lineWidth: isLight ? 3.5 : TVTheme.focusRing
+                    )
                     .padding(-TVTheme.focusRing)
                     .opacity(focused && stroke ? 1 : 0)
             )
             .scaleEffect(focused ? scale : 1)
-            .shadow(color: .black.opacity(focused ? 0.7 : 0), radius: focused ? 25 : 0, y: focused ? 24 : 0)
+            .shadow(
+                color: focused ? (isLight ? TVTheme.accent.opacity(0.22) : .black.opacity(0.7)) : .clear,
+                radius: focused ? (isLight ? 16 : 25) : 0,
+                y: focused ? (isLight ? 6 : 24) : 0
+            )
+            .shadow(
+                color: focused && isLight ? TVTheme.shadowDark : .clear,
+                radius: focused ? 22 : 0,
+                y: focused ? 16 : 0
+            )
             .animation(TVTheme.focusAnimation, value: focused)
     }
 }
 
 extension View {
+    /// 浅色柔光新拟态凸起双阴影（深色模式下自动透明化）。
+    func tvNeumorphicShadow(isLight: Bool, radius: CGFloat = 10, offset: CGFloat = 5) -> some View {
+        self
+            .shadow(color: isLight ? TVTheme.shadowLight : .clear, radius: radius * 0.7, x: -offset, y: -offset)
+            .shadow(color: isLight ? TVTheme.shadowDark : .clear, radius: radius, x: offset, y: offset + 1)
+    }
+
     func tvFocusEffect(
         focused: Bool,
         scale: CGFloat = TVTheme.focusScale,
@@ -132,7 +221,8 @@ extension View {
 // MARK: - 胶囊筛选按钮
 
 /// 分类 / 站源 / 榜单筛选胶囊。
-/// 选中态用品牌强调色；焦点态用白底黑字（Apple 风格），层次清晰互不打架。
+/// 浅色模式下为柔光凸起胶囊（#FAF9F5 + 双阴影），选中为珊瑚红，焦点为纯白 + 珊瑚红描边；
+/// 深色模式下保持高对比暗色样式。
 struct TVChip: View {
     let title: String
     var isSelected = false
@@ -140,6 +230,9 @@ struct TVChip: View {
     let action: () -> Void
 
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         Button(action: action) {
@@ -148,8 +241,21 @@ struct TVChip: View {
                 .padding(.horizontal, compact ? 24 : 30)
                 .padding(.vertical, compact ? 8 : 12)
                 .foregroundColor(foregroundColor)
-                .background(Capsule().fill(backgroundColor))
-                .overlay(Capsule().strokeBorder(.clear, lineWidth: 0))
+                .background(
+                    Capsule()
+                        .fill(backgroundColor)
+                        .shadow(
+                            color: isLight && !isSelected ? TVTheme.shadowLight : .clear,
+                            radius: focused ? 6 : 4, x: -3, y: -3
+                        )
+                        .shadow(
+                            color: shadowColor,
+                            radius: focused ? 14 : (isSelected ? 10 : 8),
+                            x: isSelected ? 0 : 4,
+                            y: focused ? 8 : 5
+                        )
+                )
+                .overlay(Capsule().strokeBorder(borderColor, lineWidth: focused && isLight ? 3 : 1))
         }
         .buttonStyle(TVPressButtonStyle())
         .focused($focused)
@@ -159,21 +265,32 @@ struct TVChip: View {
     }
 
     private var backgroundColor: Color {
-        if focused { return TVTheme.textPrimary }
+        if focused { return isLight ? .white : TVTheme.textPrimary }
         if isSelected { return TVTheme.accent }
         return TVTheme.surface
     }
 
     private var foregroundColor: Color {
-        if focused { return TVTheme.ink }
-        if isSelected { return TVTheme.textPrimary }
-        return TVTheme.textSecondary
+        if focused { return isLight ? (isSelected ? TVTheme.accent : TVTheme.ink) : TVTheme.ink }
+        if isSelected { return TVTheme.onAccent }
+        return isLight ? TVTheme.textPrimary.opacity(0.85) : TVTheme.textSecondary
+    }
+
+    private var borderColor: Color {
+        if focused && isLight { return TVTheme.accent }
+        if isSelected { return .clear }
+        return isLight ? TVTheme.borderLight : .clear
+    }
+
+    private var shadowColor: Color {
+        if isSelected { return TVTheme.accent.opacity(focused ? 0.35 : 0.25) }
+        return isLight ? TVTheme.shadowDark : .clear
     }
 }
 
 // MARK: - 操作按钮
 
-/// 主操作按钮：品牌强调色渐变，页面中唯一的强视觉操作。
+/// 主操作按钮：品牌强调色渐变，焦点时在浅色模式下呈现纯白底 + 珊瑚红描边柔光。
 struct TVPrimaryButton: View {
     let title: String
     var icon: String? = nil
@@ -182,6 +299,9 @@ struct TVPrimaryButton: View {
     let action: () -> Void
 
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         Button(action: action) {
@@ -197,24 +317,38 @@ struct TVPrimaryButton: View {
             }
             .padding(.horizontal, 40)
             .padding(.vertical, 19)
-            .foregroundColor(focused ? TVTheme.ink : TVTheme.textPrimary)
-            .background(Capsule().fill(focused ? AnyShapeStyle(TVTheme.textPrimary) : AnyShapeStyle(TVTheme.accentGradient)))
+            .foregroundColor(focused ? (isLight ? TVTheme.accent : TVTheme.ink) : TVTheme.onAccent)
+            .background(
+                Capsule()
+                    .fill(focused ? AnyShapeStyle(isLight ? Color.white : TVTheme.textPrimary) : AnyShapeStyle(TVTheme.accentGradient))
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(focused && isLight ? TVTheme.accent : .clear, lineWidth: 3)
+            )
         }
         .buttonStyle(TVPressButtonStyle())
         .focused($focused)
         .scaleEffect(focused ? TVTheme.buttonScale : 1)
-        .shadow(color: .black.opacity(focused ? 0.5 : 0), radius: focused ? 20 : 0, y: focused ? 16 : 0)
+        .shadow(
+            color: isLight ? TVTheme.accent.opacity(focused ? 0.35 : 0.28) : .black.opacity(focused ? 0.5 : 0),
+            radius: focused ? 20 : 12,
+            y: focused ? 12 : 7
+        )
         .animation(TVTheme.focusAnimation, value: focused)
     }
 }
 
-/// 次操作按钮：未聚焦为半透明表面，聚焦时白底深色字。
+/// 次操作按钮：浅色模式下为柔光凸起胶囊，焦点时纯白 + 珊瑚红描边；深色模式下保持暗色毛玻璃感。
 struct TVSecondaryButton: View {
     let title: String
     var icon: String? = nil
     let action: () -> Void
 
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         Button(action: action) {
@@ -229,12 +363,20 @@ struct TVSecondaryButton: View {
             .padding(.horizontal, 36)
             .padding(.vertical, 19)
             .foregroundColor(focused ? TVTheme.ink : TVTheme.textPrimary)
-            .background(Capsule().fill(focused ? TVTheme.textPrimary : TVTheme.surfaceBright))
+            .background(
+                Capsule()
+                    .fill(focused ? (isLight ? Color.white : TVTheme.textPrimary) : (isLight ? TVTheme.surfaceCard : TVTheme.surfaceBright))
+                    .tvNeumorphicShadow(isLight: isLight, radius: focused ? 14 : 9, offset: focused ? 6 : 4)
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(focused && isLight ? TVTheme.accent : (isLight ? TVTheme.borderLight : .clear), lineWidth: focused && isLight ? 3 : 1)
+            )
         }
         .buttonStyle(TVPressButtonStyle())
         .focused($focused)
         .scaleEffect(focused ? TVTheme.buttonScale : 1)
-        .shadow(color: .black.opacity(focused ? 0.5 : 0), radius: focused ? 20 : 0, y: focused ? 16 : 0)
+        .shadow(color: isLight ? .clear : .black.opacity(focused ? 0.5 : 0), radius: focused ? 20 : 0, y: focused ? 16 : 0)
         .animation(TVTheme.focusAnimation, value: focused)
     }
 }
@@ -248,6 +390,9 @@ struct TVSecondaryLink<Value: Hashable>: View {
     let value: Value
 
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         NavigationLink(value: value) {
@@ -261,9 +406,16 @@ struct TVSecondaryLink<Value: Hashable>: View {
             }
             .padding(.horizontal, 36)
             .padding(.vertical, 19)
-            .foregroundColor(TVTheme.textPrimary)
-            .background(Capsule().fill(focused ? TVTheme.surfaceBright : TVTheme.surface))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(focused ? 0.85 : 0), lineWidth: 3))
+            .foregroundColor(focused ? TVTheme.ink : TVTheme.textPrimary)
+            .background(
+                Capsule()
+                    .fill(focused ? (isLight ? Color.white : TVTheme.surfaceBright) : (isLight ? TVTheme.surfaceCard : TVTheme.surface))
+                    .tvNeumorphicShadow(isLight: isLight, radius: focused ? 14 : 9, offset: focused ? 6 : 4)
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(focused ? (isLight ? TVTheme.accent : Color.white.opacity(0.85)) : (isLight ? TVTheme.borderLight : .clear), lineWidth: 3)
+            )
         }
         .buttonStyle(TVPressButtonStyle())
         .focused($focused)
@@ -365,19 +517,29 @@ struct TVStatusView: View {
     var title: String
     var message: String? = nil
     var expands = true
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         VStack(spacing: 18) {
             ZStack {
                 Circle()
-                    .fill(TVTheme.surface)
+                    .fill(TVTheme.surfaceCard)
                     .frame(width: 108, height: 108)
+                    .tvNeumorphicShadow(isLight: isLight, radius: 12, offset: 5)
+                    .overlay(
+                        Circle()
+                            .strokeBorder(isLight ? TVTheme.accent.opacity(0.65) : .clear, lineWidth: 3)
+                    )
+                    .shadow(color: isLight ? TVTheme.accent.opacity(0.18) : .clear, radius: 14)
                 Image(systemName: icon)
                     .font(.system(size: 44, weight: .medium))
-                    .foregroundColor(TVTheme.textSecondary)
+                    .foregroundColor(isLight ? TVTheme.accent : TVTheme.textSecondary)
             }
             Text(title)
                 .font(.system(size: TVTheme.TextSize.callout, weight: .semibold))
+                .foregroundColor(TVTheme.textPrimary)
             if let message {
                 Text(message)
                     .font(.system(size: TVTheme.TextSize.body))
@@ -426,7 +588,7 @@ struct TVEpisodeButton: View {
                             .padding(.horizontal, 9)
                             .padding(.vertical, 3)
                             .background(Capsule().fill(TVTheme.accent))
-                            .foregroundColor(TVTheme.textPrimary)
+                            .foregroundColor(TVTheme.onAccent)
                     }
                 }
                 if let progress, progress > 0.005 {
@@ -463,6 +625,9 @@ struct TVEpisodeButton: View {
 struct TVSettingGroup<Content: View>: View {
     let title: String
     @ViewBuilder var content: () -> Content
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -475,18 +640,26 @@ struct TVSettingGroup<Content: View>: View {
             }
             .background(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(TVTheme.surfaceDim)
+                    .fill(isLight ? TVTheme.surfaceCard : TVTheme.surfaceDim)
+                    .tvNeumorphicShadow(isLight: isLight, radius: 12, offset: 5)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(isLight ? TVTheme.borderLight : .clear, lineWidth: 1)
             )
         }
     }
 }
 
-/// 设置行容器：整行可聚焦，焦点时整行提亮（Apple TV 设置风格）。
+/// 设置行容器：整行可聚焦，浅色模式下焦点提亮为纯白并带珊瑚红细描边。
 struct TVSettingRow<Label: View>: View {
     let action: () -> Void
     @ViewBuilder var label: () -> Label
 
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         Button(action: action) {
@@ -496,9 +669,15 @@ struct TVSettingRow<Label: View>: View {
             .padding(.horizontal, 28)
             .padding(.vertical, 22)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundColor(TVTheme.textPrimary)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(focused ? TVTheme.surfaceBright : .clear)
+                    .fill(focused ? (isLight ? Color.white : TVTheme.surfaceBright) : .clear)
+                    .shadow(color: focused && isLight ? TVTheme.shadowDark : .clear, radius: 10, y: 5)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(focused && isLight ? TVTheme.accent.opacity(0.65) : .clear, lineWidth: 2)
             )
             .contentShape(Rectangle())
         }
@@ -512,7 +691,7 @@ struct TVSettingRow<Label: View>: View {
 struct TVSettingDivider: View {
     var body: some View {
         Rectangle()
-            .fill(TVTheme.textPrimary.opacity(0.06))
+            .fill(TVTheme.borderSubtle)
             .frame(height: 1)
             .padding(.leading, 28)
     }
@@ -525,11 +704,12 @@ struct TVSwitchMini: View {
     var body: some View {
         ZStack(alignment: .center) {
             Capsule()
-                .fill(isOn ? TVTheme.accent : TVTheme.textPrimary.opacity(0.22))
+                .fill(isOn ? TVTheme.accent : TVTheme.borderSubtle)
                 .frame(width: 58, height: 32)
             Circle()
-                .fill(TVTheme.textPrimary)
+                .fill(TVTheme.onAccent)
                 .frame(width: 26, height: 26)
+                .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
                 .offset(x: isOn ? 13 : -13)
         }
     }

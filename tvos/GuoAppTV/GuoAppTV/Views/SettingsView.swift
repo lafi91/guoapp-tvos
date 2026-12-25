@@ -18,10 +18,14 @@ struct SettingsView: View {
     @AppStorage("playbackSpeed") private var playbackSpeed = 1.0
     @AppStorage("heroAutoplay") private var heroAutoplay = true
     @AppStorage("videoEnhancement") private var videoEnhancement = false
+    @AppStorage("uiTheme") private var uiTheme = "light"
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     /// 弹窗选择的类别。
     private enum ActivePicker: String, Identifiable {
-        case quality, speed
+        case quality, speed, theme
         var id: String { rawValue }
     }
 
@@ -47,6 +51,7 @@ struct SettingsView: View {
                     statTiles
                     HStack(alignment: .top, spacing: 40) {
                         VStack(alignment: .leading, spacing: TVTheme.sectionSpacing) {
+                            appearanceGroup
                             playbackGroup
                             heroGroup
                         }
@@ -95,7 +100,7 @@ struct SettingsView: View {
                 .overlay {
                     Image(systemName: "play.fill")
                         .font(.system(size: 56, weight: .bold))
-                        .foregroundColor(TVTheme.textPrimary)
+                        .foregroundColor(TVTheme.onAccent)
                 }
                 .shadow(color: TVTheme.accent.opacity(0.35), radius: 30, y: 12)
             VStack(alignment: .leading, spacing: 10) {
@@ -163,10 +168,28 @@ struct SettingsView: View {
         .padding(.horizontal, 28)
         .padding(.vertical, 22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(TVTheme.surfaceDim))
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(isLight ? TVTheme.surfaceCard : TVTheme.surfaceDim)
+                .tvNeumorphicShadow(isLight: isLight, radius: 10, offset: 4)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(isLight ? TVTheme.borderLight : .clear, lineWidth: 1)
+        )
     }
 
-    // MARK: - 播放 / 推荐
+    // MARK: - 外观 / 播放 / 推荐
+
+    private var appearanceGroup: some View {
+        TVSettingGroup(title: "外观") {
+            TVValueRow(title: "外观风格", value: uiTheme == "dark" ? "深色影院" : "浅色柔光") {
+                activePicker = .theme
+            }
+            TVSettingDivider()
+            note("浅色柔光为暖白新拟态风格；全屏推荐与播放页始终保持深色影院模式以保证画面观感。")
+        }
+    }
 
     private var playbackGroup: some View {
         TVSettingGroup(title: "播放") {
@@ -310,6 +333,15 @@ struct SettingsView: View {
                 title: "播放倍速",
                 options: Self.speedOptions.map { TVOption(value: $0, label: String(format: "%.2fx", $0)) },
                 selection: $playbackSpeed
+            )
+        case .theme:
+            TVOptionSheet(
+                title: "外观风格",
+                options: [
+                    TVOption(value: "light", label: "浅色柔光（暖白新拟态）"),
+                    TVOption(value: "dark", label: "深色影院"),
+                ],
+                selection: $uiTheme
             )
         }
     }

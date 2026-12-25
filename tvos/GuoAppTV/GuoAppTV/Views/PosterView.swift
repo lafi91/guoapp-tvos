@@ -169,6 +169,9 @@ struct TVPosterCard: View {
     /// 右上角角标（系列卡片的「共 N 部」）。
     var badge: String? = nil
     var badgeColor: Color = TVTheme.accent
+    /// 左下角来源角标（聚合首页 / 聚合搜索下用于区分站源）。
+    var sourceTag: String? = nil
+    var sourceTagColor: Color = TVTheme.accent
     /// 点按进入哪部剧的详情；默认就是海报这部（系列卡片进入最近看的那一部）。
     var linkValue: Drama? = nil
     /// 按播放键后正在取详情：海报上叠加载圈。
@@ -179,6 +182,9 @@ struct TVPosterCard: View {
 
     @FocusState private var focused: Bool
     @Environment(\.onPosterFocus) private var onPosterFocus
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         Group {
@@ -227,8 +233,10 @@ struct TVPosterCard: View {
     private var poster: some View {
         TVPosterImage(drama: drama)
             .clipShape(RoundedRectangle(cornerRadius: TVTheme.posterRadius, style: .continuous))
+            .shadow(color: isLight && !focused ? TVTheme.shadowDark : .clear, radius: 10, x: 0, y: 6)
             .overlay(alignment: .topLeading) { rankBadge }
             .overlay(alignment: .topTrailing) { cornerBadge }
+            .overlay(alignment: .bottomLeading) { sourceTagBadge }
             .overlay {
                 if isLoading {
                     ZStack {
@@ -253,11 +261,18 @@ struct TVPosterCard: View {
     private func cornerLabel(_ text: String, fill: Color) -> some View {
         Text(text)
             .font(.system(size: TVTheme.TextSize.caption2, weight: .bold))
-            .foregroundColor(TVTheme.textPrimary)
+            .foregroundColor(TVTheme.onAccent)
             .padding(.horizontal, 10)
             .padding(.vertical, 3)
             .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(fill))
             .padding(10)
+    }
+
+    @ViewBuilder
+    private var sourceTagBadge: some View {
+        if let sourceTag, !sourceTag.isEmpty {
+            cornerLabel(sourceTag, fill: sourceTagColor.opacity(0.9))
+        }
     }
 
     /// 榜单排名角标：前三名用品牌强调色，其余低调呈现。
@@ -266,7 +281,7 @@ struct TVPosterCard: View {
         if let rank {
             Text(rank <= 3 ? "\(rank)" : String(format: "%02d", rank))
                 .font(.system(size: rank <= 3 ? 30 : 22, weight: .heavy))
-                .foregroundColor(rank <= 3 ? TVTheme.textPrimary : TVTheme.textSecondary)
+                .foregroundColor(rank <= 3 ? TVTheme.onAccent : Color.white.opacity(0.9))
                 .frame(width: rank <= 3 ? 52 : 44, height: 44)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -285,6 +300,7 @@ struct TVPosterCard: View {
 struct TVPosterGrid: View {
     let items: [Drama]
     var showRank = false
+    var showSourceTag = false
     var subtitle: ((Drama) -> String?)? = nil
     var progress: ((Drama) -> Double?)? = nil
     var onReachEnd: (() -> Void)? = nil
@@ -303,6 +319,8 @@ struct TVPosterGrid: View {
                     subtitle: subtitle.map { $0(drama) } ?? nil,
                     progress: progress.map { $0(drama) } ?? nil,
                     rank: showRank ? index + firstRank : nil,
+                    sourceTag: showSourceTag ? SourceSite.shortName(for: drama.source) : nil,
+                    sourceTagColor: TVTheme.sourceColor(for: drama.source),
                     isLoading: drama.id == loadingID
                 )
                 .onAppear {

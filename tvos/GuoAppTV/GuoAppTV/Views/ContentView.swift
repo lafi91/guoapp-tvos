@@ -3,6 +3,9 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var store: Store
+    @AppStorage("uiTheme") private var uiTheme = "light"
+
+    private var isDark: Bool { uiTheme == "dark" }
 
     var body: some View {
         ZStack {
@@ -13,10 +16,11 @@ struct ContentView: View {
                 // 用 UITabBarController 保持所有标签页存活：切标签不销毁视图，
                 // @State（滚动位置、已加载页数、选中分类/榜单）都保留，切回来秒开。
                 // SwiftUI 的 TabView 切走时会销毁视图，故改用本容器。
-                KeepAliveTabView(appState: appState, store: store)
+                KeepAliveTabView(appState: appState, store: store, isDark: isDark)
                     .ignoresSafeArea()
             }
         }
+        .preferredColorScheme(isDark ? .dark : .light)
         .task {
             DiagnosticLog.record("launch")
             await appState.bootstrap()
@@ -65,10 +69,11 @@ struct ContentView: View {
                     .shadow(color: TVTheme.accent.opacity(0.35), radius: 30, y: 12)
                 Image(systemName: "play.fill")
                     .font(.system(size: 46, weight: .bold))
-                    .foregroundColor(TVTheme.textPrimary)
+                    .foregroundColor(TVTheme.onAccent)
             }
             Text(tvAppDisplayName)
                 .font(.system(size: 48, weight: .bold))
+                .foregroundColor(TVTheme.textPrimary)
             Group {
                 if let error = appState.initializeError {
                     VStack(spacing: 22) {
@@ -96,9 +101,11 @@ struct ContentView: View {
 struct KeepAliveTabView: UIViewControllerRepresentable {
     var appState: AppState
     var store: Store
+    var isDark: Bool
 
     func makeUIViewController(context: Context) -> UITabBarController {
         let tabBarController = KeepAliveTabBarController()
+        tabBarController.overrideUserInterfaceStyle = isDark ? .dark : .light
         tabBarController.viewControllers = [
             // redfruit 标签结构：推荐（整屏 hero，默认页）· 剧场 · 追剧 · 搜索 · 我的。
             hosting(FeedHeroView(), title: "推荐", image: "sparkles", tag: KeepAliveTabBarController.feedTabIndex),
@@ -116,12 +123,19 @@ struct KeepAliveTabView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ uiViewController: UITabBarController, context: Context) {
-        // 子页面只在 makeUIViewController 创建一次，此处不重建，避免丢状态。
+        // 子页面只在 makeUIViewController 创建一次，此处不重建，避免丢状态；仅同步浅/深色外观。
+        let style: UIUserInterfaceStyle = isDark ? .dark : .light
+        uiViewController.overrideUserInterfaceStyle = style
+        for controller in uiViewController.viewControllers ?? [] {
+            controller.overrideUserInterfaceStyle = style
+            controller.view.backgroundColor = UIColor(TVTheme.background)
+        }
     }
 
     private func hosting<V: View>(_ content: V, title: String, image: String, tag: Int) -> UIViewController {
         // 每个标签页显式注入 AppState 与 Store：嵌套的 UIHostingController 在 tvOS 16 上不保证继承 SwiftUI 环境。
         let controller = UIHostingController(rootView: content.environmentObject(appState).environmentObject(store))
+        controller.overrideUserInterfaceStyle = isDark ? .dark : .light
         controller.view.backgroundColor = UIColor(TVTheme.background)
         controller.tabBarItem = UITabBarItem(title: title, image: UIImage(systemName: image), tag: tag)
         return controller

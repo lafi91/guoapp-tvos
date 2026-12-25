@@ -8,7 +8,7 @@ final class AppState: ObservableObject {
     @Published var initialized = false
     @Published var initializeError: String?
     @Published var allSources = false
-    @Published var selectedSource = "hongguo"
+    @Published var selectedSource = SourceSite.unifiedID
 
     /// 启动本地核心；已初始化时直接返回。失败时保留错误文案供界面重试。
     func bootstrap() async {

@@ -44,7 +44,7 @@ struct FeedHeroView: View {
 
     private var screen: some View {
         ZStack(alignment: .topLeading) {
-            TVTheme.background.ignoresSafeArea()
+            Color(red: 14 / 255, green: 11 / 255, blue: 12 / 255).ignoresSafeArea()
             switch feed.state {
             case .loading:
                 FeedSkeleton()
@@ -66,6 +66,7 @@ struct FeedHeroView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
+        .environment(\.colorScheme, .dark)
         .focusScope(focusScope)
         .task(id: appState.selectedSource) {
             await loadFeed(force: false)

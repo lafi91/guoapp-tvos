@@ -6,6 +6,9 @@ import SwiftUI
 struct FeaturedBanner: View {
     let drama: Drama
     let onPlay: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     init(drama: Drama, onPlay: @escaping () -> Void) {
         self.drama = drama
@@ -41,7 +44,15 @@ struct FeaturedBanner: View {
             artwork
         }
         .frame(height: 340)
-        .background(TVTheme.surfaceDim)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(TVTheme.surfaceCard)
+                .tvNeumorphicShadow(isLight: isLight, radius: 14, offset: 6)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(isLight ? TVTheme.borderLight : .clear, lineWidth: 1)
+        )
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .focusSection()
         // 与海报一致：焦点在横幅按钮上时按播放键直接播。
@@ -83,6 +94,9 @@ struct FeaturedBanner: View {
 private struct DetailLink: View {
     let drama: Drama
     @FocusState private var focused: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         NavigationLink(value: drama) {
@@ -95,12 +109,20 @@ private struct DetailLink: View {
             .padding(.horizontal, 36)
             .padding(.vertical, 19)
             .foregroundColor(focused ? TVTheme.ink : TVTheme.textPrimary)
-            .background(Capsule().fill(focused ? TVTheme.textPrimary : TVTheme.surfaceBright))
+            .background(
+                Capsule()
+                    .fill(focused ? (isLight ? Color.white : TVTheme.textPrimary) : (isLight ? TVTheme.surfaceCard : TVTheme.surfaceBright))
+                    .tvNeumorphicShadow(isLight: isLight, radius: focused ? 14 : 9, offset: focused ? 6 : 4)
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(focused && isLight ? TVTheme.accent : (isLight ? TVTheme.borderLight : .clear), lineWidth: focused && isLight ? 3 : 1)
+            )
         }
         .buttonStyle(TVPressButtonStyle())
         .focused($focused)
         .scaleEffect(focused ? TVTheme.buttonScale : 1)
-        .shadow(color: .black.opacity(focused ? 0.5 : 0), radius: focused ? 20 : 0, y: focused ? 16 : 0)
+        .shadow(color: isLight ? .clear : .black.opacity(focused ? 0.5 : 0), radius: focused ? 20 : 0, y: focused ? 16 : 0)
         .animation(TVTheme.focusAnimation, value: focused)
     }
 }

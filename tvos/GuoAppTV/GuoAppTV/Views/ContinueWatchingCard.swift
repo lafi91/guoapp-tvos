@@ -10,6 +10,9 @@ struct ContinueWatchingCard: View {
     var partLabel: String? = nil
     /// 追的剧有更新时的角标（「更新至 N 集」）。
     var updateBadge: String? = nil
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isLight: Bool { colorScheme != .dark }
 
     var body: some View {
         let status = WatchStatus(
@@ -26,7 +29,7 @@ struct ContinueWatchingCard: View {
                     if let updateBadge {
                         Text(updateBadge)
                             .font(.system(size: TVTheme.TextSize.caption2, weight: .bold))
-                            .foregroundColor(TVTheme.textPrimary)
+                            .foregroundColor(TVTheme.onAccent)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .padding(.horizontal, 6)
@@ -49,7 +52,7 @@ struct ContinueWatchingCard: View {
                     .font(.system(size: TVTheme.TextSize.body, weight: .bold))
                     .foregroundColor(TVTheme.textPrimary)
                     .lineLimit(2)
-                Text([partLabel, status.cardCaption].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([SourceSite.shortName(for: progress.drama.source), partLabel, status.cardCaption].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.system(size: TVTheme.TextSize.caption))
                     .foregroundColor(TVTheme.textPrimary.opacity(0.7))
                     .lineLimit(1)
@@ -63,7 +66,12 @@ struct ContinueWatchingCard: View {
         .frame(width: 500, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(TVTheme.textPrimary.opacity(0.08))
+                .fill(TVTheme.surfaceCard)
+                .tvNeumorphicShadow(isLight: isLight, radius: 12, offset: 5)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(isLight ? TVTheme.borderLight : .clear, lineWidth: 1)
         )
     }
 }

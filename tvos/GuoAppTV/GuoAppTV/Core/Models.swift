@@ -271,6 +271,8 @@ struct DanmakuPage {
 // MARK: - 站源
 
 struct SourceSite: Identifiable, Hashable {
+    static let unifiedID = "all"
+
     let id: String
     let name: String
     let description: String
@@ -280,10 +282,41 @@ struct SourceSite: Identifiable, Hashable {
         let hongguo = SourceSite(id: "hongguo", name: "红果", description: "短剧 · 漫剧 · AI 剧")
         guard allSources else { return [hongguo] }
         return [
+            SourceSite(id: unifiedID, name: "全部", description: "一站式聚合 · 红果 · 爱看机器人 · 韩小圈"),
             hongguo,
             SourceSite(id: "ikanbot", name: "爱看机器人", description: "全网聚合影视 · 多线路 · 在线搜索"),
             SourceSite(id: "hanxiaoquan", name: "韩小圈", description: "韩剧 · 韩国电影 · 综艺 · 动漫"),
         ]
+    }
+
+    /// 实际可请求的具体站源列表（不包含虚拟聚合项 `all`）。
+    static func concreteSources(allSources: Bool) -> [SourceSite] {
+        let hongguo = SourceSite(id: "hongguo", name: "红果", description: "短剧 · 漫剧 · AI 剧")
+        guard allSources else { return [hongguo] }
+        return [
+            hongguo,
+            SourceSite(id: "ikanbot", name: "爱看机器人", description: "全网聚合影视 · 多线路 · 在线搜索"),
+            SourceSite(id: "hanxiaoquan", name: "韩小圈", description: "韩剧 · 韩国电影 · 综艺 · 动漫"),
+        ]
+    }
+
+    static func displayName(for id: String) -> String {
+        switch id {
+        case unifiedID: return "全部"
+        case "hongguo": return "红果"
+        case "ikanbot": return "爱看机器人"
+        case "hanxiaoquan": return "韩小圈"
+        default: return id
+        }
+    }
+
+    static func shortName(for id: String) -> String {
+        switch id {
+        case "hongguo": return "红果"
+        case "ikanbot": return "爱看"
+        case "hanxiaoquan": return "韩小圈"
+        default: return id
+        }
     }
 }
 
