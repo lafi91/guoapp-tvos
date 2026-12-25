@@ -15,4 +15,11 @@ struct LiveSearchTests {
     @Test func searchesAfterTypingPauses() {
         #expect(LiveSearch.debounce == .milliseconds(600))
     }
+
+    @Test func stripsTrailingDictationPunctuation() {
+        #expect(LiveSearch.query(from: "星际穿越。") == "星际穿越")
+        #expect(LiveSearch.query(from: "庆余年？！") == "庆余年")
+        #expect(LiveSearch.query(from: "Re:从零开始。") == "Re:从零开始")
+        #expect(LiveSearch.query(from: "。。。") == nil)
+    }
 }

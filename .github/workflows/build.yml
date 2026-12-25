@@ -61,14 +61,16 @@ jobs:
         with:
           # Go 核心在上游 submodule（upstream/native），需拉取子模块才能跑测试。
           submodules: recursive
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
       - uses: actions/setup-go@v7
         with:
           go-version-file: upstream/native/go.mod
           cache-dependency-path: upstream/native/go.sum
+      - name: Apply fork overlay
+        run: python scripts/apply_fork_overlay.py
       # Go 核心测试不阻塞出包（与原单仓行为一致），结果仍会显示在运行详情里。
-      - run: go test -race ./...
-        working-directory: upstream/native
-        continue-on-error: true
       - run: go test -race -ldflags="-X duanjuapp/native/core.buildAllSources=true" ./...
         working-directory: upstream/native
         continue-on-error: true
@@ -81,8 +83,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - edition: hongguojian
-            arguments: ''
           - edition: zhenguojian
             arguments: '--all-sources'
     steps:
@@ -135,10 +135,11 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<EOF
-          Apple TV（tvOS 16+）原生应用，两个版本功能相同，区别只在站源范围，按需选择：
+          Apple TV（tvOS 16+）原生应用自定义精简版，仅保留三个站源：
 
-          - 火龙果短剧 hongguojian：仅红果站源
-          - 真果鉴 zhenguojian：全部站源
+          - 红果（短剧 · 漫剧 · AI 剧）
+          - 爱看机器人（全网聚合影视 · 多线路 · 在线搜索）
+          - 韩小圈（韩剧 · 韩国电影 · 综艺 · 动漫）
 
           tvOS：
           - *-tvos-unsigned.ipa：未签名 IPA，优先推荐部署 atvloadly 进行安装；或在 Mac 上用 Xcode 签名后安装到 Apple TV

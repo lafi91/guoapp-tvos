@@ -13,7 +13,7 @@ struct SearchView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            NativeSearchContainer(model: model, suggestions: model.suggestions, prompt: "输入剧名、演员或关键词") {
+            NativeSearchContainer(model: model, suggestions: model.suggestions, prompt: "输入剧名、演员，或按住遥控器语音键搜索") {
                 // 结果放在搜索控制器自己的 UIHostingController 里：环境要显式传，导航用回调推到外层的 NavigationStack。
                 SearchResultsView(model: model, launcher: launcher) { drama in
                     path.append(drama)
@@ -31,12 +31,10 @@ struct SearchView: View {
             .playbackLauncher(launcher)
         }
         .onAppear {
-            model.source = appState.selectedSource
-            model.loadPopular()
+            model.switchSource(to: appState.selectedSource)
         }
         .onChange(of: appState.selectedSource) { source in
-            model.source = source
-            model.loadPopular()
+            model.switchSource(to: source)
         }
     }
 }

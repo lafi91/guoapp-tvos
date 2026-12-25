@@ -73,10 +73,46 @@ final class SearchModel: ObservableObject {
         task = Task { await liveSearch(text) }
     }
 
+    /// 遥控器点搜索或语音听写提交：不等防抖，立刻搜。
+    func submit(text: String) {
+        query = text
+        guard let key = LiveSearch.query(from: text) else {
+            task?.cancel()
+            suggestions = []
+            results = []
+            searchedQuery = nil
+            error = nil
+            loading = false
+            return
+        }
+        task?.cancel()
+        task = Task { await searchImmediately(key) }
+    }
+
+    /// 切换站源：若当前已有关键词，在新站源重新搜一次。
+    func switchSource(to newSource: String) {
+        let changed = source != newSource
+        source = newSource
+        loadPopular()
+        if changed, let key = LiveSearch.query(from: query) {
+            searchedQuery = nil
+            task?.cancel()
+            task = Task { await searchImmediately(key) }
+        }
+    }
+
     func retry() {
         guard let key = LiveSearch.query(from: query) else { return }
         task?.cancel()
         task = Task { await search(key) }
+    }
+
+    private func searchImmediately(_ key: String) async {
+        await search(key)
+        guard !Task.isCancelled else { return }
+        let words = (try? await CoreClient.shared.suggestions(query: key)) ?? []
+        guard !Task.isCancelled else { return }
+        suggestions = words.filter { $0 != key }
     }
 
     private func liveSearch(_ text: String) async {

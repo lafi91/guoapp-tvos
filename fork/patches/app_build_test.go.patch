@@ -1,0 +1,46 @@
+diff --git a/native/core/app_build_test.go b/native/core/app_build_test.go
+--- a/native/core/app_build_test.go
++++ b/native/core/app_build_test.go
+@@ -13,5 +13,5 @@ import (
+ func TestNativeBuildAuthorization(t *testing.T) {
+-	for _, source := range []string{sourceHongguo, sourceHuangdou, sourceHuangguoVideo, sourceHuangguoAI, sourceCloudFront, sourceDSD, "unknown"} {
+-		allowed := source == sourceHongguo || buildAllSources == "true" && source != "unknown"
++	for _, source := range []string{sourceHongguo, sourceIkanbot, sourceHanxiaoquan, sourceHuangdou, sourceHuangguoVideo, sourceHuangguoAI, sourceCloudFront, sourceDSD, "unknown"} {
++		allowed := source == sourceHongguo || buildAllSources == "true" && (source == sourceIkanbot || source == sourceHanxiaoquan)
+ 		for _, action := range []string{"catalog", "cached", "detail", "followCheck", "cover", "resolve", "enqueueDownloads", "localPlayback"} {
+ 			input := nativeInput{Action: action, Source: source, Drama: nativeDrama{ID: source + ":123", Source: source}}
+@@ -42,5 +42,5 @@ func TestNativeBuildPreservesForeignDownloadRecordsAndRestrictsScheduling(t *tes
+ 	manager := downloadTestManager(t)
+ 	records := []*nativeDownloadRecord{}
+-	for index, source := range []string{sourceHongguo, sourceHuangdou, sourceHuangguoVideo, sourceHuangguoAI, sourceCloudFront, sourceDSD} {
++	for index, source := range []string{sourceHongguo, sourceIkanbot, sourceHanxiaoquan, sourceHuangdou, sourceHuangguoVideo, sourceDSD} {
+ 		drama := nativeDrama{ID: source + ":123", Source: source, Title: "合成下载"}
+ 		record := &nativeDownloadRecord{nativeDownloadJob: nativeDownloadJob{
+@@ -61,7 +61,7 @@ func TestNativeBuildPreservesForeignDownloadRecordsAndRestrictsScheduling(t *tes
+ 	jobs, err := reopened.snapshot()
+ 	expected := 1
+ 	if buildAllSources == "true" {
+-		expected = 6
++		expected = 3
+ 	}
+ 	if err != nil || len(jobs) != expected {
+ 		t.Fatalf("wrong visible downloads: %v, %v", jobs, err)
+@@ -91,7 +91,7 @@ func TestNativeBuildPreservesForeignDownloadRecordsAndRestrictsScheduling(t *tes
+ 			t.Fatal("allowed download did not start")
+ 		}
+ 	}
+-	if !seen[sourceHongguo] || buildAllSources == "true" && !seen[sourceHuangdou] {
++	if !seen[sourceHongguo] || buildAllSources == "true" && !seen[sourceIkanbot] {
+ 		t.Fatalf("wrong sources scheduled: %v", seen)
+ 	}
+ 	if buildAllSources != "true" {
+@@ -130,7 +130,7 @@ func TestNativeBuildPreservesForeignDownloadRecordsAndRestrictsScheduling(t *tes
+ 		}
+ 	}
+ 	if buildAllSources == "true" {
+-		if job := reopened.jobs[nativeDownloadID(sourceDSD+":123", 1)]; job == nil {
+-			t.Fatal("DSD download was lost during bulk operations")
++		if job := reopened.jobs[nativeDownloadID(sourceHanxiaoquan+":123", 1)]; job == nil {
++			t.Fatal("Hanxiaoquan download was lost during bulk operations")
+ 		}
+ 	}

@@ -23,7 +23,9 @@ struct NativeSearchContainer<Results: View>: UIViewControllerRepresentable {
         let searchController = UISearchController(searchResultsController: resultsController)
         searchController.searchResultsUpdater = context.coordinator
         searchController.obscuresBackgroundDuringPresentation = false
+        searchController.searchBar.delegate = context.coordinator
         searchController.searchBar.placeholder = prompt
+        searchController.searchBar.returnKeyType = .search
         searchController.searchBar.autocorrectionType = .no
         searchController.searchBar.spellCheckingType = .no
         searchController.searchBar.autocapitalizationType = .none
@@ -40,7 +42,7 @@ struct NativeSearchContainer<Results: View>: UIViewControllerRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, UISearchResultsUpdating {
+    final class Coordinator: NSObject, UISearchResultsUpdating, UISearchBarDelegate {
         let model: SearchModel
         weak var searchController: UISearchController?
         var resultsController: UIHostingController<Results>?
@@ -51,8 +53,12 @@ struct NativeSearchContainer<Results: View>: UIViewControllerRepresentable {
         }
 
         func updateSearchResults(for searchController: UISearchController) {
-            // 只读，不回写搜索框。
+            // 只读，不回写搜索框（tvOS 原生支持 Siri Remote 语音听写直接输入到此处）。
             model.update(text: searchController.searchBar.text ?? "")
+        }
+
+        func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+            model.submit(text: searchBar.text ?? "")
         }
 
         /// 选了键盘旁的联想词：填进搜索框并搜索（这时没有在组字，写入是安全的）。

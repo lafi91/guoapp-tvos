@@ -2,7 +2,18 @@ diff --git a/native/core/provider_media.go b/native/core/provider_media.go
 index 987475a..d00eda3 100644
 --- a/native/core/provider_media.go
 +++ b/native/core/provider_media.go
-@@ -64,7 +64,7 @@ func providerSourceForURL(raw string) string {
+@@ -50,8 +50,10 @@ func (d *Downloader) providerBaseURL(source string) string {
+ 	case sourceHeitao:
+ 		configured, fallback = d.cfg.HeitaoURL, heitaoBaseURL
+ 	case sourceBeabox:
+ 		configured, fallback = d.cfg.BeaboxURL, beaboxBaseURL
++	case sourceIkanbot:
++		configured, fallback = "", ikanbotBaseURL
+ 	default:
+ 		fallback = "https://d2pypzndaqisk.cloudfront.net"
+ 	}
+ 	return strings.TrimRight(firstNonEmpty(configured, fallback), "/")
+@@ -64,7 +66,7 @@ func providerSourceForURL(raw string) string {
  	}
  	host := strings.ToLower(parsed.Hostname())
  	switch {
@@ -11,7 +22,17 @@ index 987475a..d00eda3 100644
  		return sourceHuangguoAI
  	case host == "huangguo.video":
  		return sourceHuangguoVideo
-@@ -103,7 +103,7 @@ func isHuangguoAIMirrorHost(host string) bool {
+@@ -91,7 +93,9 @@ func providerSourceForURL(raw string) string {
+ 	case host == "jennyhow.com" || host == "www.jennyhow.com":
+ 		return sourceHanxiaoquan
+ 	case host == "heitaodj.com" || host == "www.heitaodj.com":
+ 		return sourceHeitao
++	case host == "ikanbot.com" || host == "www.ikanbot.com" || host == "www1.ikanbot.com":
++		return sourceIkanbot
+ 	default:
+ 		return ""
+ 	}
+@@ -103,12 +107,12 @@ func isHuangguoAIMirrorHost(host string) bool {
  			return true
  		}
  	}
@@ -20,7 +41,13 @@ index 987475a..d00eda3 100644
  }
  
  func (d *Downloader) providerURLCandidates(raw string) []string {
-@@ -129,6 +129,13 @@ func (d *Downloader) providerURLCandidates(raw string) []string {
+ 	source := providerSourceForURL(raw)
+-	if source == "" || source == sourceHuangju || source == sourceYeguo {
++	if source == "" || source == sourceHuangju || source == sourceYeguo || source == sourceIkanbot {
+ 		return []string{raw}
+ 	}
+ 	parsed, _ := url.Parse(raw)
+@@ -129,6 +133,13 @@ func (d *Downloader) providerURLCandidates(raw string) []string {
  	if providerSourceForURL(configured) == "" {
  		return candidates
  	}
@@ -33,4 +60,15 @@ index 987475a..d00eda3 100644
 +	}
  	for _, candidate := range providerURLCandidates(raw) {
  		add(candidate)
+ 	}
+@@ -173,7 +184,10 @@ func (d *Downloader) resolveProviderMedia(ctx context.Context, task Task) (provi
+ 	}
+ 	if chapter.Source == sourceBeabox {
+ 		return d.resolveBeaboxMedia(ctx, task)
+ 	}
++	if chapter.Source == sourceIkanbot {
++		return d.resolveIkanbotMedia(ctx, task)
++	}
+ 	if strings.HasPrefix(chapter.VideoURL, "hongguo-cenc://") {
+ 		return d.resolveHongguoMedia(ctx, task)
  	}

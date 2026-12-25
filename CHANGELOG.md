@@ -26,6 +26,12 @@
 - 修复播放一会后 tvOS 屏保自动弹出：mpv 不是 AVPlayer，系统不知道在播视频；
   播放时禁止系统空闲计时器，暂停 / 停止 / 切后台时恢复。
 
+## 2.67
+
+- 精简自定义站源：仅保留 **红果**、**爱看机器人（ikanbot）**、**韩小圈** 三个站源（底层 Go 核心与 tvOS 界面同步精简）。
+- 新增爱看机器人（ikanbot）原生 Go 站源实现（移植自 `guoapp-modules/ikanbot` v1.0.5，支持分类浏览、在线搜索、多线路播放切换、`current_id` + `e_token` 签名、Cloudflare 详情页 Referer 规避与豆瓣海报 Referer）。
+- 语音搜索优化：搜索页沿用 tvOS 原生 `UISearchController`（直接支持 Siri Remote 按住语音键听写输入），新增句尾听写标点自动清理、提交即搜与切换站源自动重搜。
+
 ## 2.66
 
 - 换新 Top Shelf 横幅：Dock 选中时上方背景改为深紫底 + 发光石榴 +「短剧视界」，替换旧的紫底双线图。

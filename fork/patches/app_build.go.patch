@@ -1,0 +1,12 @@
+diff --git a/native/core/app_build.go b/native/core/app_build.go
+--- a/native/core/app_build.go
++++ b/native/core/app_build.go
+@@ -9,4 +9,7 @@ var errNativeBuildSource = errors.New("当前版本不包含此站源")
+ func nativeSourceAvailable(source string) bool {
+ 	source = canonicalProviderSource(source)
+-	return source == sourceHongguo || buildAllSources == "true" && isHuangguoProviderSource(source)
++	if source == sourceHongguo {
++		return true
++	}
++	return buildAllSources == "true" && (source == sourceIkanbot || source == sourceHanxiaoquan)
+ }

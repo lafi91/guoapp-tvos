@@ -30,3 +30,50 @@ index e3ae003..f7ce1ca 100644
  	case "suggestions":
  		items, err := engine.suggestions(ctx, input.Query)
  		return map[string]any{"items": items}, err
+@@ -597,6 +602,17 @@ func (engine *nativeEngine) nativeCatalog(ctx context.Context, input nativeInput
+ 		result.HasMore = more
+ 		return result, nil
+ 	}
++	if query != "" && source == sourceIkanbot {
++		items, more, err := d.fetchIkanbotCatalogPage(ctx, page, "", query)
++		if err != nil {
++			return result, err
++		}
++		for _, drama := range items {
++			result.Items = append(result.Items, nativeNormalize(drama))
++		}
++		result.HasMore = more
++		return result, nil
++	}
+ 	if query != "" && source == sourceHeitao {
+ 		items, more, err := d.fetchHeitaoCatalogPage(ctx, page, "", query)
+ 		if err != nil {
+@@ -729,7 +745,9 @@ func (engine *nativeEngine) nativeCatalog(ctx context.Context, input nativeInput
+ 	case sourceHanxiaoquan:
+ 		items, result.HasMore, err = d.fetchHanxiaoquanCatalogPage(ctx, page, category, "")
++	case sourceIkanbot:
++		items, result.HasMore, err = d.fetchIkanbotCatalogPage(ctx, page, category, "")
+ 	case sourceHeitao:
+ 		items, result.HasMore, err = d.fetchHeitaoCatalogPage(ctx, page, category, "")
+ 	case sourceBeabox:
+ 		items, result.HasMore, err = d.fetchBeaboxCatalogPage(ctx, page, category, "")
+ 	case sourceHuangguoVideo:
+@@ -750,6 +768,6 @@ func (engine *nativeEngine) nativeCatalog(ctx context.Context, input nativeInput
+ 		return result, err
+ 	}
+-	if len(items) == 0 && page == 1 && source != sourceHuangju && source != sourceYeguo && source != sourceJinguoDuanju && source != sourceJinguo && source != sourceDSD && source != sourceSorani && source != sourceGuipian && source != sourceHanxiaoquan && source != sourceHeitao && source != sourceBeabox {
++	if len(items) == 0 && page == 1 && source != sourceHuangju && source != sourceYeguo && source != sourceJinguoDuanju && source != sourceJinguo && source != sourceDSD && source != sourceSorani && source != sourceGuipian && source != sourceHanxiaoquan && source != sourceIkanbot && source != sourceHeitao && source != sourceBeabox {
+ 		return result, errors.New("站源暂未返回剧集，请稍后刷新")
+ 	}
+ 	if err != nil {
+@@ -799,8 +817,10 @@ func (engine *nativeEngine) nativeDetail(ctx context.Context, drama nativeDrama)
+ 	case sourceGuipian:
+ 		raw, chapters, err = engine.downloader.fetchGuipianDetail(ctx, sourceID)
+ 	case sourceHanxiaoquan:
+ 		raw, chapters, err = engine.downloader.fetchHanxiaoquanDetail(ctx, sourceID)
++	case sourceIkanbot:
++		raw, chapters, err = engine.downloader.fetchIkanbotDetail(ctx, sourceID)
+ 	case sourceHeitao:
+ 		raw, chapters, err = engine.downloader.fetchHeitaoDetail(ctx, sourceID)
+ 	case sourceBeabox:
+ 		raw, chapters, err = engine.downloader.fetchBeaboxDetail(ctx, sourceID)
